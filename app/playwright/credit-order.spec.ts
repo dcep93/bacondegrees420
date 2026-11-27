@@ -92,7 +92,7 @@ test("upgrades the old cache and preserves imported seed credits across reload",
   await page.goto("/ordering-regression");
   const beforeReload = await page.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open("cinenerdle2", 17);
+      const request = indexedDB.open("cinenerdle2", 18);
       request.onupgradeneeded = () => {
         request.result.createObjectStore("films", { keyPath: "tmdbId" })
           .put({ tmdbId: 1, title: "Old cached record" });

@@ -12,6 +12,7 @@ const indexedDbMock = vi.hoisted(() => ({
   getFilmRecordsByIds: vi.fn(),
   getFilmRecordByTitleAndYear: vi.fn(),
   getFilmRecordsByPersonConnectionKey: vi.fn(),
+  getFilmRecordsByPersonConnectionId: vi.fn(),
   getPersonRecordById: vi.fn(),
   getPersonRecordByName: vi.fn(),
   getPersonRecordsByMovieKey: vi.fn(),
@@ -40,6 +41,7 @@ describe("findConnectionPathBidirectional", () => {
     indexedDbMock.getFilmRecordsByIds.mockResolvedValue(new Map());
     indexedDbMock.getFilmRecordByTitleAndYear.mockResolvedValue(null);
     indexedDbMock.getFilmRecordsByPersonConnectionKey.mockResolvedValue([]);
+    indexedDbMock.getFilmRecordsByPersonConnectionId.mockResolvedValue([]);
     indexedDbMock.getPersonRecordById.mockResolvedValue(null);
     indexedDbMock.getPersonRecordByName.mockResolvedValue(null);
     indexedDbMock.getPersonRecordsByMovieKey.mockResolvedValue([]);
@@ -202,7 +204,7 @@ describe("findConnectionPathBidirectional", () => {
     });
 
     indexedDbMock.getPersonRecordById.mockResolvedValue(dafoe);
-    indexedDbMock.getFilmRecordsByPersonConnectionKey.mockResolvedValue([overnight, spiderMan]);
+    indexedDbMock.getFilmRecordsByPersonConnectionId.mockResolvedValue([overnight, spiderMan]);
 
     const neighborKeys = await getConnectionNeighborKeysForEntityKey("person:5293");
 
@@ -296,12 +298,12 @@ describe("findConnectionPathBidirectional", () => {
 
       return null;
     });
-    indexedDbMock.getFilmRecordsByPersonConnectionKey.mockImplementation(async (personName: string) => {
-      if (personName === "willem dafoe") {
+    indexedDbMock.getFilmRecordsByPersonConnectionId.mockImplementation(async (personId: number) => {
+      if (personId === 5293) {
         return [overnight, spiderMan];
       }
 
-      if (personName === "troy duffy") {
+      if (personId === 7000) {
         return [overnight];
       }
 
@@ -458,12 +460,12 @@ describe("findConnectionPathBidirectional", () => {
 
       return null;
     });
-    indexedDbMock.getFilmRecordsByPersonConnectionKey.mockImplementation(async (personName: string) => {
-      if (personName === "al pacino") {
+    indexedDbMock.getFilmRecordsByPersonConnectionId.mockImplementation(async (personId: number) => {
+      if (personId === 60) {
         return [heat, hiddenFeature];
       }
 
-      if (personName === "bridge person") {
+      if (personId === 70) {
         return [hiddenFeature, collateral];
       }
 
@@ -538,7 +540,7 @@ describe("findConnectionPathBidirectional", () => {
         title === "hidden feature" && year === "2004" ? hiddenFeature : null,
     );
     indexedDbMock.getPersonRecordById.mockResolvedValue(pacino);
-    indexedDbMock.getFilmRecordsByPersonConnectionKey.mockResolvedValue([hiddenFeature]);
+    indexedDbMock.getFilmRecordsByPersonConnectionId.mockResolvedValue([hiddenFeature]);
 
     const result = await findConnectionPathBidirectional(
       createConnectionEntityFromPersonRecord(pacino),
@@ -660,6 +662,12 @@ describe("findConnectionPathBidirectional", () => {
 
       return [];
     });
+
+    // The name cache may point to either namesake; graph traversal must use IDs.
+    indexedDbMock.getFilmRecordsByPersonConnectionKey.mockResolvedValue([theHotChick]);
+    indexedDbMock.getFilmRecordsByPersonConnectionId.mockImplementation(async (personId: number) =>
+      personId === 1223657 ? [ted2] : personId === 66512 ? [theHotChick] : [],
+    );
 
     const result = await findConnectionPathBidirectional(
       createConnectionEntityFromMovieRecord(ted2),

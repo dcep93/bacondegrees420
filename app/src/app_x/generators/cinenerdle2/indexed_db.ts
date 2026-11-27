@@ -1425,10 +1425,9 @@ export async function getPersonMovieConnectionKeys(
   }
 
   await ensureCoreRecordCachesReady();
-  const personRecord = pickBestPersonRecord(
-    validPersonTmdbId ? personRecordByIdCache.get(validPersonTmdbId) ?? null : null,
-    normalizedPersonName ? personRecordByNameCache.get(normalizedPersonName) ?? null : null,
-  );
+  const personRecord = validPersonTmdbId
+    ? personRecordByIdCache.get(validPersonTmdbId) ?? null
+    : personRecordByNameCache.get(normalizedPersonName) ?? null;
 
   return Array.from(
     new Set(getResolvedPersonMovieConnectionKeys(personRecord)),
@@ -1497,10 +1496,7 @@ export async function savePersonRecord(personRecord: PersonRecord): Promise<void
     async () => {
       await ensureCoreRecordCachesReady();
 
-      const existingPersonRecord = pickBestPersonRecord(
-        personRecordByIdCache.get(personRecord.tmdbId ?? personRecord.id) ?? null,
-        personRecordByNameCache.get(normalizeName(personRecord.name)) ?? null,
-      );
+      const existingPersonRecord = personRecordByIdCache.get(personRecord.tmdbId ?? personRecord.id) ?? null;
       const storedPersonRecord = createStoredPersonRecord(personRecord);
       const searchRecords = collectSearchableConnectionEntitiesFromPersonRecord(personRecord);
       const existingSearchRecords = existingPersonRecord
@@ -3253,10 +3249,7 @@ export async function saveFilmRecords(filmRecords: FilmRecord[]): Promise<void> 
       });
       const derivedPersonRecords = Array.from(derivedPeopleByTmdbId.values());
       const existingDerivedPersonRecords = derivedPersonRecords.map((personRecord) =>
-        pickBestPersonRecord(
-          personRecordByIdCache.get(personRecord.tmdbId ?? personRecord.id) ?? null,
-          personRecordByNameCache.get(normalizeName(personRecord.name)) ?? null,
-        ),
+        personRecordByIdCache.get(personRecord.tmdbId ?? personRecord.id) ?? null,
       );
 
       let mergedPersonRecords = derivedPersonRecords;
@@ -3277,8 +3270,7 @@ export async function saveFilmRecords(filmRecords: FilmRecord[]): Promise<void> 
 
             mergedPersonRecords = derivedPersonRecords.map((personRecord, index) => {
               const cachedExistingPersonRecord =
-                personRecordByIdCache.get(personRecord.tmdbId ?? personRecord.id) ??
-                personRecordByNameCache.get(normalizeName(personRecord.name));
+                personRecordByIdCache.get(personRecord.tmdbId ?? personRecord.id);
               const storedPersonRecord = existingStoredPeople[index];
               const persistedExistingPersonRecord = storedPersonRecord
                 ? inflateStoredCoreSnapshot({

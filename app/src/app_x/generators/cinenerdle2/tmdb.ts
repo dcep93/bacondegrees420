@@ -46,7 +46,6 @@ import {
   getResolvedPersonMovieConnectionKeys,
   mergePersonRecords,
   normalizeGenreIds,
-  pickBestPersonRecord,
   withDerivedFilmFields,
 } from "./records";
 import { writeCinenerdleDailyStarterEntries } from "./starter_storage";
@@ -1081,10 +1080,7 @@ async function buildPendingDirectPersonPrefetchQueue(
       continue;
     }
 
-    const existingPersonRecord = pickBestPersonRecord(
-      tmdbId ? await getPersonRecordById(tmdbId) : null,
-      await getPersonRecordByName(name),
-    );
+    const existingPersonRecord = await getLocalPersonRecordForCard(name, tmdbId);
     if (hasPersonFullState(existingPersonRecord)) {
       continue;
     }
@@ -1240,10 +1236,7 @@ export async function fetchAndCachePerson(
         undefined,
         fetchTimestamp,
       );
-      const existingPersonRecord = pickBestPersonRecord(
-        await getPersonRecordById(person.id),
-        await getPersonRecordByName(person.name ?? personName),
-      );
+      const existingPersonRecord = await getPersonRecordById(person.id);
       const mergedPersonRecord = mergePersonRecords(
         existingPersonRecord,
         personRecord,
@@ -1583,10 +1576,12 @@ async function getLocalPersonRecordForCard(
   personName: string,
   personId?: number | null,
 ): Promise<PersonRecord | null> {
-  return pickBestPersonRecord(
-    personId ? await getPersonRecordById(personId) : null,
-    personName ? await getPersonRecordByName(personName) : null,
-  );
+  const validPersonId = getValidTmdbEntityId(personId);
+  if (validPersonId !== null) {
+    return getPersonRecordById(validPersonId);
+  }
+
+  return personName ? getPersonRecordByName(personName) : null;
 }
 
 async function getLocalMovieRecordForCard(

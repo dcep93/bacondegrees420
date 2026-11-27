@@ -2,6 +2,7 @@ import {
   getCinenerdleStarterFilmRecords,
   getFilmRecordByTitleAndYear,
   getFilmRecordsByIds,
+  getFilmRecordsByPersonConnectionId,
   getFilmRecordsByPersonConnectionKey,
   getPersonRecordById,
   getPersonRecordByName,
@@ -325,7 +326,9 @@ export async function hydrateConnectionEntityFromSearchRecord(
       return createConnectionEntityFromPersonRecord(personRecord);
     }
 
-    const matchingFilms = await getFilmRecordsByPersonConnectionKey(searchRecord.nameLower);
+    const matchingFilms = parsedPerson.tmdbId
+      ? await getFilmRecordsByPersonConnectionId(parsedPerson.tmdbId)
+      : await getFilmRecordsByPersonConnectionKey(searchRecord.nameLower);
     const personName =
       findOriginalPersonNameInFilms(matchingFilms, searchRecord.nameLower) ??
       createReadableFallbackLabel(searchRecord.nameLower);
@@ -483,9 +486,12 @@ export async function getConnectionNeighborKeysForEntityKey(entityKey: string): 
       searchablePersonRecord?.type === "person" && searchablePersonRecord.nameLower
         ? searchablePersonRecord.nameLower
         : normalizeName(personRecord?.name ?? parsedPerson.nameLower);
-    const filmRecords = personNameLower
-      ? await getFilmRecordsByPersonConnectionKey(personNameLower)
-      : [];
+    const personTmdbId = parsedPerson.tmdbId ?? getValidTmdbEntityId(personRecord?.tmdbId ?? personRecord?.id);
+    const filmRecords = personTmdbId
+      ? await getFilmRecordsByPersonConnectionId(personTmdbId)
+      : personNameLower
+        ? await getFilmRecordsByPersonConnectionKey(personNameLower)
+        : [];
     const visibleFilmRecords = filmRecords.filter(isFilmRecordAllowedInConnectionGraph);
     const movieKeys = new Set<string>();
     const popularityByKey = new Map<string, number>();

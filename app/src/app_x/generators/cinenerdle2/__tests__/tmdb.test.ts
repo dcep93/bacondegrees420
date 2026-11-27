@@ -1559,6 +1559,45 @@ describe("tmdb forced refresh helpers", () => {
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/movie/321/credits?");
   });
 
+  it.each([false, true])("fetches the requested namesake when its ID is cached: %s", async (hasCachedId) => {
+    const actor = makePersonRecord({
+      id: 1136406, tmdbId: 1136406, name: "Tom Holland",
+      rawTmdbPerson: makeTmdbPersonSearchResult({ id: 1136406, name: "Tom Holland", profile_path: "/actor.jpg" }),
+      rawTmdbMovieCreditsResponse: {
+        cast: [{ id: 315635, title: "Spider-Man: Homecoming", character: "Peter Parker" }], crew: [],
+      },
+      fetchTimestamp: "2026-11-27T12:00:00Z",
+    });
+    const filmmaker = hasCachedId ? makePersonRecord({
+      id: 2710, tmdbId: 2710, name: "Tom Holland", tmdbSource: "connection-derived",
+      movieConnectionKeys: [10585],
+    }) : null;
+    indexedDbMock.getPersonRecordById.mockResolvedValue(filmmaker);
+    indexedDbMock.getPersonRecordByName.mockResolvedValue(actor);
+    indexedDbMock.savePersonRecord.mockImplementation(async (record) => {
+      indexedDbMock.getPersonRecordById.mockResolvedValue(record);
+    });
+    const fetchMock = vi.fn(async (input: string) => {
+      const url = String(input);
+      if (url.includes("/person/2710/movie_credits")) {
+        return createJsonResponse({ cast: [], crew: [{ id: 10585, title: "Child's Play", job: "Director" }] });
+      }
+      if (url.includes("/person/2710?")) {
+        return createJsonResponse({ id: 2710, name: "Tom Holland", profile_path: null });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await prepareSelectedPerson("Tom Holland", 2710);
+
+    expect(result?.tmdbId).toBe(2710);
+    expect(result?.movieConnectionKeys).toEqual([10585]);
+    expect(result?.rawTmdbPerson?.profile_path).toBeNull();
+    expect(indexedDbMock.getPersonRecordByName).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("auto-fetches cached people that do not have top-level TMDb person data yet", async () => {
     const placeholderPersonRecord = makePersonRecord({
       id: 60,

@@ -601,6 +601,12 @@ export function mergePersonRecords(
   existingPersonRecord: PersonRecord | null | undefined,
   nextPersonRecord: PersonRecord,
 ): PersonRecord {
+  const existingTmdbId = getValidTmdbEntityId(existingPersonRecord?.tmdbId ?? existingPersonRecord?.id);
+  const nextTmdbId = getValidTmdbEntityId(nextPersonRecord.tmdbId ?? nextPersonRecord.id);
+  if (existingTmdbId !== null && nextTmdbId !== null && existingTmdbId !== nextTmdbId) {
+    return withDerivedPersonFields(nextPersonRecord);
+  }
+
   const existingFetchTimestamp = existingPersonRecord?.fetchTimestamp;
   const nextFetchTimestamp = nextPersonRecord.fetchTimestamp;
   const mergedName = chooseMergedPersonName(existingPersonRecord, nextPersonRecord);

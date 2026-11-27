@@ -567,6 +567,36 @@ describe("buildPersonRecordFromFilmCredit", () => {
 });
 
 describe("mergePersonRecords", () => {
+  it.each([false, true])("keeps namesakes separate when incoming credits are present: %s", (hasCredits) => {
+    const actor = buildPersonRecord(
+      makeTmdbPersonSearchResult({ id: 1136406, name: "Tom Holland", profile_path: "/actor.jpg" }),
+      { cast: [makeMovieCredit({ id: 315635, title: "Spider-Man: Homecoming" })], crew: [] },
+      undefined,
+      "2026-11-27T12:00:00Z",
+    );
+    const filmmaker = makePersonRecord({
+      id: 2710,
+      tmdbId: 2710,
+      name: "Tom Holland",
+      movieConnectionKeys: [10585],
+      tmdbSource: "connection-derived",
+      rawTmdbPerson: makeTmdbPersonSearchResult({ id: 2710, name: "Tom Holland", profile_path: null }),
+      rawTmdbMovieCreditsResponse: hasCredits
+        ? { cast: [], crew: [makeMovieCredit({ id: 10585, title: "Child's Play", job: "Director", creditType: "crew" })] }
+        : undefined,
+      fetchTimestamp: "2026-11-27T11:00:00Z",
+    });
+
+    const merged = mergePersonRecords(actor, filmmaker);
+
+    expect(merged.tmdbId).toBe(2710);
+    expect(merged.movieConnectionKeys).toEqual([10585]);
+    expect(merged.rawTmdbPerson?.profile_path).toBeNull();
+    expect(merged.rawTmdbMovieCreditsResponse).toEqual(filmmaker.rawTmdbMovieCreditsResponse);
+    expect(merged.tmdbSource).toBe("connection-derived");
+    expect(actor.movieConnectionKeys).toEqual([315635]);
+  });
+
   it("preserves richer person data while accumulating movie connection keys", () => {
     const existingPersonRecord = makePersonRecord({
       id: 934,
